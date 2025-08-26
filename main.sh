@@ -36,7 +36,11 @@ else
 fi
 
 # shellcheck disable=SC2155
-export assume_role_password_encrypted="$(cat ~/.password_assume_role_encrypted)"
+if [[ -f ~/.password_assume_role_encrypted ]]; then
+        export assume_role_password_encrypted="$(< ~/.password_assume_role_encrypted)"
+else
+        export assume_role_password_encrypted=""
+fi
 export tmp_credentials="/tmp/aws_temporary_credentials"
 
 export aws_cli_results="${AWS_CLI_DATA}/aws_cli_results"
@@ -61,11 +65,11 @@ export aws_show_commandline=true
 export aws_show_log_uploaded=false
 export aws_log_tail_since=120m
 
-mkdir -p ${tmp_credentials}
-mkdir -p ${aws_cli_results}
-mkdir -p ${aws_cli_logs}
-mkdir -p ${aws_cli_input_tmp}
-mkdir -p ${aws_cli_list_commands_folder}
+mkdir -p "${tmp_credentials}"
+mkdir -p "${aws_cli_results}"
+mkdir -p "${aws_cli_logs}"
+mkdir -p "${aws_cli_input_tmp}"
+mkdir -p "${aws_cli_list_commands_folder}"
 
 # Default settings AWSCLI
 export AWS_DEFAULT_OUTPUT="json"
@@ -75,12 +79,12 @@ alias get-account-alias='aws iam list-account-aliases --query "*[0]" --output te
 alias get-account-id='echo AccountId $(aws sts get-caller-identity --query "Account" --output text)'
 
 # Import sub-commandlines.
-for script in $(
-	find ${AWS_CLI_SOURCE_SCRIPTS} -type f -name '*.sh' |
-		grep -v -E '.*(main.sh|test.sh|temp.sh|aws-cli-utils.sh)$'
-); do
-	source $script
-done
+while IFS= read -r script; do
+        source "$script"
+done < <(
+        find "${AWS_CLI_SOURCE_SCRIPTS}" -type f -name '*.sh' |
+                grep -v -E '.*(main.sh|test.sh|temp.sh|aws-cli-utils.sh)$'
+)
 
 # Reuse session in the new terminal
 export aws_cli_current_assume_role_name="/tmp/aws_cli_current_assume_role_SW7DNb48oQB57"
