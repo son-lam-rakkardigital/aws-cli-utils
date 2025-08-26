@@ -1,5 +1,5 @@
 peco_assume_role_name() {
-	cat ~/.aws/config | grep -e "^\[profile.*\]$" | peco
+        grep -e "^\[profile.*\]$" ~/.aws/config | peco
 }
 
 peco_format_name_convention_pre_defined() {
@@ -17,15 +17,17 @@ peco_aws_acm_list() {
 }
 
 peco_name_convention_input() {
-	local text_input=$1
-	local format_text=$(peco_format_name_convention_pre_defined $text_input)
-	echo $format_text
+        local text_input=$1
+        local format_text
+        format_text=$(peco_format_name_convention_pre_defined "$text_input")
+        echo "$format_text"
 }
 
 peco_create_menu_with_array_input() {
-	local text_input=$1
-	local format_text=$(peco_format_name_convention_pre_defined $text_input)
-	echo $format_text
+        local text_input=$1
+        local format_text
+        format_text=$(peco_format_name_convention_pre_defined "$text_input")
+        echo "$format_text"
 }
 
 peco_aws_disable_input_cached() {
@@ -33,7 +35,7 @@ peco_aws_disable_input_cached() {
 }
 
 peco_aws_input() {
-	peco_commandline_input "${1} --output text" $2
+        peco_commandline_input "${1} --output text" "$2"
 }
 
 peco_commandline_input() {
@@ -46,25 +48,25 @@ peco_commandline_input() {
 		input_expired_time=0
 	fi
 
-	local md5_hash=$(echo $commandline | md5)
-	local input_folder="${aws_cli_input_tmp}/${ASSUME_ROLE:-NOTSET}"
-	mkdir -p ${input_folder}
-	local input_file_path="${input_folder}/${md5_hash}.txt"
-	local empty_file=$(find ${input_folder} -name ${md5_hash}.txt -empty)
-	local valid_file=$(find ${input_folder} -name ${md5_hash}.txt -mmin +${input_expired_time})
+        local md5_hash=$(printf '%s' "$commandline" | md5sum | cut -d' ' -f1)
+        local input_folder="${aws_cli_input_tmp}/${ASSUME_ROLE:-NOTSET}"
+        mkdir -p "${input_folder}"
+        local input_file_path="${input_folder}/${md5_hash}.txt"
+        local empty_file=$(find "${input_folder}" -name "${md5_hash}.txt" -empty)
+        local valid_file=$(find "${input_folder}" -name "${md5_hash}.txt" -mmin +${input_expired_time})
 
 	# The file is existed and not empty and the flag result_cached is not empty
 	if [ -z "${valid_file}" ] && [ -f "${input_file_path}" ] && [ -z "${empty_file}" ] && [ -n "${result_cached}" ]; then
 		# Ignore the first line.
-		grep -Ev "\*\*\*\*\*\*\*\* \[.*\]" $input_file_path
+                grep -Ev "\*\*\*\*\*\*\*\* \[.*\]" "$input_file_path"
 	else
 		local aws_result=$(aws_run_commandline_with_retry "$commandline" "false")
 
-		local format_text=$(peco_format_aws_output_text $aws_result)
+                local format_text=$(peco_format_aws_output_text "$aws_result")
 
 		if [ -n "${format_text}" ]; then
-			echo "******** [ ${commandline} ] ********" >${input_file_path}
-			echo ${format_text} | tee -a ${input_file_path}
+                        echo "******** [ ${commandline} ] ********" >"${input_file_path}"
+                        echo "${format_text}" | tee -a "${input_file_path}"
 		else
 			echo "Can not get the data"
 		fi
